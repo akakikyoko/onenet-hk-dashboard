@@ -78,37 +78,62 @@ h1{font-size:.8rem}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="eyebrow">OneNET · 香港节点</div>
-  <h1>设备属性实时看板</h1>
-  <p class="sub">在浏览器内用 Web Crypto 现场生成 token，直接请求 OneNET ThingModel HTTP API。</p>
-  <div class="meta">
-    <span class="chip">上次更新 <b id="upd">—</b></span>
-    <span class="chip" id="state">未开始</span>
-    <span class="chip">刷新间隔 <b id="ivl">—</b></span>
+<header class="topbar">
+  <div class="brand">
+    <span class="eyebrow">OneNET HK</span>
+    <h1>设备数据面板</h1>
   </div>
+  <div class="meta">
+    <span class="chip">更新 <b id="upd">—</b></span>
+    <span class="chip" id="state">未开始</span>
+    <span class="chip">间隔 <b id="ivl">—</b></span>
+  </div>
+  <button id="gear" type="button" aria-label="设置" aria-controls="drawer" aria-expanded="false">⚙</button>
 </header>
 
-<h2>连接参数</h2>
-<form class="card" id="form" autocomplete="off">
-  <div class="row">
-    <label>product_id<input id="pid" placeholder="l5f6q22fcy"></label>
-    <label>device_name<input id="dev" placeholder="设备名称"></label>
-    <label>access_key（Base64）<input id="key" type="password" placeholder="平台上的产品 AccessKey"></label>
-    <label>刷新间隔（秒）<input id="ivlIn" type="number" min="10" max="3600" value="30"></label>
-    <label>user_id（可选，仅用于取设备文件列表）<input id="uid" placeholder="账号 ID"></label>
-    <label>user_access_key（可选，账号级 AccessKey）<input id="ukey" type="password" placeholder="留空则用产品 AccessKey 尝试"></label>
+<main class="main">
+  <section class="pane paneProps">
+    <div class="phead"><span class="ptitle">属性</span></div>
+    <div class="grid" id="cards"><div class="card empty">点右上角 ⚙ 填写连接参数后开始</div></div>
+  </section>
+
+  <section class="pane paneCharts">
+    <div class="phead">
+      <span class="ptitle">趋势</span>
+      <span class="seg" id="seg"><button data-h="1" class="on">1 小时</button><button data-h="24">24 小时</button><button data-h="168">7 天</button></span>
+    </div>
+    <div id="charts"><div class="card empty">提交后显示折线图</div></div>
+  </section>
+
+  <section class="pane panePhoto">
+    <div class="phead"><span class="ptitle">最新照片</span></div>
+    <div class="imgwrap"><img class="photo" id="photoLatest" alt="最新摄像头照片"></div>
+    <div class="photo-note" id="photoNote">尚未载入</div>
+    <div class="photo-note" id="photoMeta"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dhead"><span>连接设置</span><button id="dclose" type="button" aria-label="关闭">✕</button></div>
+  <div class="dbody">
+    <form id="form" autocomplete="off">
+      <label>product_id<input id="pid" placeholder="l5f6q22fcy"></label>
+      <label>device_name<input id="dev" placeholder="设备名称"></label>
+      <label>access_key（Base64）<input id="key" type="password" placeholder="平台上的产品 AccessKey"></label>
+      <label>刷新间隔（秒）<input id="ivlIn" type="number" min="10" max="3600" value="30"></label>
+      <label>user_id（可选，仅用于取设备文件列表）<input id="uid" placeholder="账号 ID"></label>
+      <label>user_access_key（可选，账号级 AccessKey）<input id="ukey" type="password" placeholder="留空则用产品 AccessKey 尝试"></label>
+      <label>API 端点（遇到 CORS 时可改成自建代理地址）<input id="base" value="https://www.onenet.hk.chinamobile.com:2616"></label>
+      <label>属性 identifier（逗号分隔，留空则用设备实际返回的全部属性）<input id="ids" value="temperature,humidity,light,soil_humi"></label>
+      <div class="act">
+        <button id="go" type="submit">保存并开始</button>
+        <button id="stop" class="ghost" type="button">停止轮询</button>
+        <button id="now" class="ghost" type="button">立即刷新</button>
+      </div>
+      <span id="msg"></span>
+    </form>
   </div>
-  <label>API 端点（遇到 CORS 时可改成自建代理地址）<input id="base" value="https://www.onenet.hk.chinamobile.com:2616"></label>
-  <label>属性 identifier（逗号分隔，留空则用设备实际返回的全部属性）<input id="ids" value="temperature,humidity,light,soil_humi"></label>
-  <div class="act">
-    <button id="go" type="submit">保存并开始</button>
-    <button id="stop" class="ghost" type="button">停止轮询</button>
-    <button id="now" class="ghost" type="button">立即刷新</button>
-    <span id="msg"></span>
-  </div>
-</form>
 
 <h2>最新属性</h2>
 <div class="grid" id="cards"><div class="card empty">填写参数后点击「保存并开始」</div></div>
