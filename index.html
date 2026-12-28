@@ -135,26 +135,13 @@ h1{font-size:.8rem}
     </form>
   </div>
 
-<h2>最新属性</h2>
-<div class="grid" id="cards"><div class="card empty">填写参数后点击「保存并开始」</div></div>
-
-<h2>最新照片</h2>
-<div class="card">
-  <img class="photo" id="photoLatest" alt="最新摄像头照片">
-  <div class="photo-note" id="photoNote">照片由网页直接向 OneNET 拉取，尚未载入</div>
-  <div class="photo-note" id="photoMeta"></div>
-</div>
-
-<h2>历史趋势<span class="seg" id="seg"><button data-h="1" class="on">近 1 小时</button><button data-h="24">近 24 小时</button><button data-h="168">近 7 天</button></span></h2>
-<div class="grid charts" id="charts"><div class="card empty">提交后显示折线图</div></div>
-
-<footer>
-  配置只保存在本机浏览器 localStorage，不会上传，也不会写入仓库。<br>
-  Token：<code>version=2018-10-31&amp;method=sha256&amp;res=products/{product_id}</code>，由 access_key（Base64 解码）做 HMAC-SHA256 签名，过期前自动重算。<br>
-  端点：<code>/thingmodel/query-device-property</code>（最新）、<code>/thingmodel/query-device-property-history</code>（历史）、<code>/thingmodel/query-thing-model</code>（功能点定义）。<br>
-  如果浏览器提示无法访问端点，通常是 OneNET 未放行跨域（CORS）；把「API 端点」改成自己的反向代理地址即可。
-</footer>
-</div>
+  <div class="dnote">
+    配置仅保存在本机 localStorage，不会上传，也不会写入仓库。<br>
+    Token：<code>res=products/{product_id}</code> + access_key（Base64 解码）做 HMAC-SHA256 签名；文件接口在填了 user_id / user_access_key 时改用 <code>res=userid/{uid}</code> + HMAC-SHA1，过期前自动重算。<br>
+    端点：<code>/thingmodel/query-device-property</code>、<code>/query-device-property-history</code>、<code>/query-thing-model</code>、<code>/device/file-list</code>、<code>/device/file-download</code>。<br>
+    提示无法访问端点时多为 CORS，把「API 端点」换成自建反向代理即可。
+  </div>
+</aside>
 <script>
 (function () {
   "use strict";
