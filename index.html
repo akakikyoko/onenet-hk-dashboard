@@ -267,6 +267,22 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
     photoNote(text, "");
   }
 
+  async function photoBlob(cfg, fid, tok) {
+    var url = cfg.base.replace(/\/+$/, "") + "/device/file-download?fid=" + encodeURIComponent(fid);
+    var r = await fetch(url, { method: "GET", cache: "no-store", headers: { Authorization: tok.token } });
+    if (!r.ok) throw new Error("下载失败 HTTP " + r.status);
+    var blob = await r.blob();
+    if (blob.type && blob.type.indexOf("application/json") === 0) {
+      var txt = "";
+      try { txt = await blob.text(); } catch (err) { txt = ""; }
+      var j = null;
+      try { j = JSON.parse(txt); } catch (err2) { j = null; }
+      throw new Error(j ? ("OneNET 返回错误 " + j.code + " " + (j.msg || "")) : "OneNET 返回非图片内容");
+    }
+    if (!blob.size) throw new Error("返回内容为空（0 bytes）");
+    return blob;
+  }
+
   async function refreshPhoto() {
     var cfg = S.cfg;
     if (!cfg || PH.busy) return;
