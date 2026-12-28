@@ -1,0 +1,34 @@
+name: apply-patches
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch.json
+        run: |
+          python3 - <<'PY'
+          import json
+          items = json.load(open("patch.json", encoding="utf-8"))
+          for it in items:
+              p = it["file"]
+              s = open(p, encoding="utf-8").read()
+              f, r = it["find"], it["replace"]
+              c = s.count(f)
+              if c != 1:
+                  raise SystemExit("anchor count=%d for %s" % (c, p))
+              open(p, "w", encoding="utf-8").write(s.replace(f, r, 1))
+              if False: pass
+              print("patched", p)
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then echo "no changes"; exit 0; fi
+          git add -A
+          git commit -m "fix(dashboard): latest parsing, busy guard, no-store fetch, manual refresh"
+          git push
