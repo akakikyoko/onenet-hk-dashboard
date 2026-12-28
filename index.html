@@ -299,11 +299,14 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
         return;
       }
       var img = $("photoLatest");
-      var src = cfg.base.replace(/\/+$/, "") + "/device/file-download?fid=" + encodeURIComponent(f.fid);
-      if (PH.src !== src) {
-        PH.fid = f.fid; PH.src = src;
+      if (PH.fid !== f.fid) {
+        var blob = await photoBlob(cfg, f.fid, tk);
+        var oldUrl = PH.url;
+        PH.url = URL.createObjectURL(blob);
+        PH.fid = f.fid;
         img.style.display = "block";
-        img.src = src;
+        img.src = PH.url;
+        if (oldUrl) setTimeout(function () { URL.revokeObjectURL(oldUrl); }, 5000);
       }
       photoNote("由设备 USB 摄像头拍摄 · " + (f.name || "文件") + " · " + fmtSize(f.file_size),
         "fid " + f.fid + " · 更新于 " + fmtT(Date.parse(f.ct)));
