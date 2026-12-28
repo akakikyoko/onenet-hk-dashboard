@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OneNET 香港节点 · 设备数据面板</title>
+<style>
+:root{--bg:#0b1220;--card:#121b2c;--line:#22304a;--text:#e2e8f0;--dim:#94a3b8;--a1:#2dd4bf;--a2:#60a5fa;--err:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 550px at 80% -10%,#16324a 0,var(--bg) 60%) var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.3rem;margin:6px 0 2px}
+h2{font-size:.92rem;margin:26px 0 10px;color:var(--dim);font-weight:600;letter-spacing:.04em}
+.eyebrow{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--a1)}
+.sub{color:var(--dim);margin:4px 0 12px;font-size:.85rem}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:.75rem;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(148,163,184,.06);color:var(--dim)}
+.chip b{color:var(--text)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+form.card{display:grid;gap:12px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{font-size:.75rem;color:var(--dim);display:block}
+input{width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(148,163,184,.07);color:var(--text);font:inherit;font-size:.85rem}
+input:focus{outline:none;border-color:var(--a1)}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{padding:9px 16px;border:0;border-radius:10px;cursor:pointer;font:inherit;font-size:.85rem;font-weight:650;color:#04121a;background:linear-gradient(90deg,var(--a1),var(--a2))}
+button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+#msg{font-size:.84rem;min-height:1.2em}
+#msg.err{color:var(--err)}#msg.ok{color:var(--a1)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.grid.charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.pname{font-size:.75rem;color:var(--dim);display:flex;justify-content:space-between;gap:6px}
+.pval{font-size:1.65rem;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.pval small{font-size:.72rem;font-weight:500;color:var(--dim);margin-left:4px}
+.pfoot{font-size:.71rem;color:var(--dim)}
+.ch{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--dim);margin-bottom:6px;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+svg{display:block;width:100%;height:auto}
+.empty{color:var(--dim);font-size:.8rem;text-align:center;padding:20px 0}
+.seg{display:inline-flex;gap:6px;float:right}
+.seg button{padding:5px 12px;font-size:.76rem;border-radius:999px;background:rgba(148,163,184,.1);color:var(--dim);font-weight:500}
+.seg button.on{background:linear-gradient(90deg,var(--a1),var(--a2));color:#04121a;font-weight:650}
+footer{color:var(--dim);font-size:.73rem;margin-top:34px;line-height:1.8}
+code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-size:.85em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">OneNET · 香港节点</div>
+  <h1>设备属性实时看板</h1>
+  <p class="sub">在浏览器内用 Web Crypto 现场生成 token，直接请求 OneNET ThingModel HTTP API。</p>
+  <div class="meta">
+    <span class="chip">上次更新 <b id="upd">—</b></span>
+    <span class="chip" id="state">未开始</span>
+    <span class="chip">刷新间隔 <b id="ivl">—</b></span>
+  </div>
+</header>
+
+<h2>连接参数</h2>
+<form class="card" id="form" autocomplete="off">
+  <div class="row">
+    <label>product_id<input id="pid" placeholder="l5f6q22fcy"></label>
+    <label>device_name<input id="dev" placeholder="设备名称"></label>
+    <label>access_key（Base64）<input id="key" type="password" placeholder="平台上的产品 AccessKey"></label>
+    <label>刷新间隔（秒）<input id="ivlIn" type="number" min="10" max="3600" value="30"></label>
+  </div>
+  <label>API 端点（遇到 CORS 时可改成自建代理地址）<input id="base" value="https://www.onenet.hk.chinamobile.com:2616"></label>
+  <label>属性 identifier（逗号分隔，留空则用设备实际返回的全部属性）<input id="ids" value="temperature,humidity,light,soil_humi"></label>
+  <div class="act">
+    <button id="go" type="submit">保存并开始</button>
+    <button id="stop" class="ghost" type="button">停止轮询</button>
+    <span id="msg"></span>
+  </div>
+</form>
+
+<h2>最新属性</h2>
+<div class="grid" id="cards"><div class="card empty">填写参数后点击「保存并开始」</div></div>
+
+<h2>历史趋势<span class="seg" id="seg"><button data-h="1" class="on">近 1 小时</button><button data-h="24">近 24 小时</button><button data-h="168">近 7 天</button></span></h2>
+<div class="grid charts" id="charts"><div class="card empty">提交后显示折线图</div></div>
+
+<footer>
+  配置只保存在本机浏览器 localStorage，不会上传，也不会写入仓库。<br>
+  Token：<code>version=2018-10-31&amp;method=sha256&amp;res=products/{product_id}</code>，由 access_key（Base64 解码）做 HMAC-SHA256 签名，过期前自动重算。<br>
+  端点：<code>/thingmodel/query-device-property</code>（最新）、<code>/thingmodel/query-device-property-history</code>（历史）、<code>/thingmodel/query-thing-model</code>（功能点定义）。<br>
+  如果浏览器提示无法访问端点，通常是 OneNET 未放行跨域（CORS）；把「API 端点」改成自己的反向代理地址即可。
+</footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var CFG = "onenet_hk_dash_cfg";
+  var COLORS = ["#2dd4bf", "#60a5fa", "#fbbf24", "#f472b6", "#a78bfa", "#34d399"];
+  var S = { cfg: null, timer: null, tok: null, range: 1, ids: [], meta: {}, hist: {} };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function fmtT(ms) { if (!ms) return "—"; var d = new Date(Number(ms)); if (isNaN(d.getTime())) return "—"; return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  function hm(ms) { var d = new Date(Number(ms)); return S.range > 48 ? (pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":00") : (pad(d.getHours()) + ":" + pad(d.getMinutes())); }
+  function msg(t, cls) { var m = $("msg"); m.textContent = t || ""; m.className = cls || ""; }
+  function chip(id, t) { $(id).textContent = t; }
+
+  /* ---------- 配置存取 ---------- */
+  function loadCfg() { try { return JSON.parse(localStorage.getItem(CFG) || "null"); } catch (e) { return null; } }
+  function saveCfg(c) { try { localStorage.setItem(CFG, JSON.stringify(c)); } catch (e) {} }
+
+  /* ---------- token ---------- */
+  function b64ToBytes(s) {
+    var bin = atob(String(s).replace(/\s+/g, ""));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(buf) {
+    var b = new Uint8Array(buf), s = "";
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+  async function newToken(cfg) {
+    if (!(window.crypto && crypto.subtle && crypto.subtle.sign)) throw new Error("当前环境不支持 Web Crypto，请用 https 打开本页");
+    var et = Math.floor(Date.now() / 1000) + 3600;
+    var res = "products/" + cfg.pid;
+    var signStr = et + "\n" + "sha256" + "\n" + res + "\n" + "2018-10-31";
+    var raw;
+    try { raw = b64ToBytes(cfg.key); } catch (e) { throw new Error("access_key 不是合法的 Base64 字符串"); }
+    var k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    var sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(signStr));
+    return {
+      et: et,
+      token: "version=2018-10-31&res=" + encodeURIComponent(res) + "&et=" + et +
+        "&method=sha256&sign=" + encodeURIComponent(bytesToB64(sig))
+    };
+  }
+
+  /* ---------- HTTP ---------- */
+  async function call(base, path, params, token) {
+    var url = base.replace(/\/+$/, "") + path + "?" + new URLSearchParams(params).toString();
+    var r;
+    try { r = await fetch(url, { method: "GET", headers: { Authorization: token } }); }
+    catch (e) { throw new Error("无法访问端点（多半是浏览器 CORS 限制或网络不通）：" + e.message); }
+    var text = await r.text(), j = null;
+    try { j = JSON.parse(text); }
+    catch (e) { throw new Error("HTTP " + r.status + " 返回非 JSON 内容：" + text.slice(0, 120)); }
+    if (r.status === 401 || r.status === 403 || j.code === 10403 || j.code === 10401)
+      throw new Error("鉴权失败（token 或 access_key 无效）：HTTP " + r.status + " code " + j.code + " " + j.msg);
+    if (j.code !== 0) throw new Error("OneNET 返回错误 code " + j.code + "：" + j.msg);
+    return j.data;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderCards(list) {
+    var host = $("cards"); host.innerHTML = "";
+    if (!S.ids.length) { host.innerHTML = '<div class="card empty">设备没有返回任何属性</div>'; return; }
+    S.ids.forEach(function (id) {
+      var l = list.filter(function (x) { return x.identifier === id; })[0] || {};
+      var m = S.meta[id] || {}, sp = (m.dataType && m.dataType.specs) || {};
+      var div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = '<div class="pname"><span>' + esc(m.name || id) + '</span><span>' + esc(id) + '</span></div>' +
+        '<div class="pval">' + (l.value == null || l.value === "" ? "—" : esc(l.value)) + '<small>' + esc(sp.unit || "") + '</small></div>' +
+        '<div class="pfoot">更新于 ' + fmtT(l.time) + '</div>';
+      host.appendChild(div);
+    });
+  }
+
+  function drawLine(points, color) {
+    var W = 320, H = 170, PL = 40, PR = 10, PT = 12, PB = 22;
+    if (!points.length) return '<div class="empty">该时间区间没有上报数据</div>';
+    var xs = points.map(function (p) { return p[0]; }), ys = points.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    if (x1 === x0) x1 = x0 + 1;
+    if (y1 === y0) { y1 = y0 + 1; y0 = y0 - 1; }
+    var sx = function (x) { return PL + (x - x0) / (x1 - x0) * (W - PL - PR); };
+    var sy = function (y) { return H - PB - (y - y0) / (y1 - y0) * (H - PT - PB); };
+    var pts = points.map(function (p) { return sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(" ");
+    var area = sx(x0).toFixed(1) + "," + (H - PB) + " " + pts + " " + sx(x1).toFixed(1) + "," + (H - PB);
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img">';
+    s += '<g stroke="#22304a" stroke-width="1"><line x1="' + PL + '" y1="' + PT + '" x2="' + PL + '" y2="' + (H - PB) + '"/><line x1="' + PL + '" y1="' + (H - PB) + '" x2="' + (W - PR) + '" y2="' + (H - PB) + '"/></g>';
+    s += '<polygon points="' + area + '" fill="' + color + '" opacity="0.13"/>';
+    s += '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
+    s += '<text x="' + (PL - 5) + '" y="' + (PT + 8) + '" text-anchor="end" fill="#94a3b8" font-size="9">' + y1.toFixed(1) + "</text>";
+    s += '<text x="' + (PL - 5) + '" y="' + (H - PB) + '" text-anchor="end" fill="#94a3b8" font-size="9">' + y0.toFixed(1) + "</text>";
+    s += '<text x="' + PL + '" y="' + (H - 6) + '" fill="#94a3b8" font-size="9">' + hm(x0) + "</text>";
+    s += '<text x="' + (W - PR) + '" y="' + (H - 6) + '" text-anchor="end" fill="#94a3b8" font-size="9">' + hm(x1) + "</text>";
+    return s + "</svg>";
+  }
+
+  function renderCharts() {
+    var host = $("charts"); host.innerHTML = "";
+    if (!S.ids.length) { host.innerHTML = '<div class="card empty">暂无可绘制的属性</div>'; return; }
+    S.ids.forEach(function (id, i) {
+      var m = S.meta[id] || {}, sp = (m.dataType && m.dataType.specs) || {};
+      var raw = S.hist[id] || [];
+      var pts = raw.map(function (x) { return [Number(x.time), Number(x.value)]; })
+        .filter(function (p) { return isFinite(p[0]) && isFinite(p[1]); })
+        .sort(function (a, b) { return a[0] - b[0]; });
+      var color = COLORS[i % COLORS.length];
+      var card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = '<div class="ch"><span><span class="dot" style="background:' + color + '"></span>' +
+        esc(m.name || id) + (sp.unit ? "（" + esc(sp.unit) + "）" : "") + "</span><span>" + pts.length + " 点</span></div>" +
+        drawLine(pts, color);
+      host.appendChild(card);
+    });
+  }
+
+  /* ---------- 主刷新流程 ---------- */
+  async function refresh() {
+    var cfg = S.cfg;
+    if (!cfg) return;
+    msg("正在刷新…");
+    try {
+      if (!S.tok || S.tok.et - Date.now() / 1000 < 300) S.tok = await newToken(cfg);
+      var tk = S.tok.token;
+
+      var latest = await call(cfg.base, "/thingmodel/query-device-property",
+        { product_id: cfg.pid, device_name: cfg.dev }, tk);
+      var list = (latest && latest.list) || [];
+
+      var tm = null;
+      try { tm = await call(cfg.base, "/thingmodel/query-thing-model", { product_id: cfg.pid }, tk); } catch (e) {}
+      S.meta = {};
+      ((tm && tm.properties) || []).forEach(function (p) { S.meta[p.identifier] = p; });
+
+      S.ids = cfg.ids.length ? cfg.ids : list.map(function (x) { return x.identifier; });
+      renderCards(list);
+
+      var now = Date.now(), from = now - S.range * 3600000;
+      var limit = S.range <= 1 ? 300 : (S.range <= 24 ? 600 : 1000);
+      var res = await Promise.all(S.ids.map(function (id) {
+        return call(cfg.base, "/thingmodel/query-device-property-history", {
+          product_id: cfg.pid, device_name: cfg.dev, identifier: id,
+          start_time: from, end_time: now, limit: limit
+        }, tk).then(function (d) { return (d && d.list) || []; }).catch(function () { return []; });
+      }));
+      S.hist = {};
+      S.ids.forEach(function (id, i) { S.hist[id] = res[i]; });
+      renderCharts();
+
+      chip("upd", fmtT(Date.now()));
+      chip("state", "运行中 · 每 " + cfg.ivl + " 秒");
+      msg("已更新 " + S.ids.length + " 个属性", "ok");
+    } catch (e) {
+      chip("state", "刷新失败");
+      chip("upd", fmtT(Date.now()));
+      msg("刷新失败：" + (e && e.message ? e.message : String(e)), "err");
+    }
+  }
+
+  function start(cfg) {
+    stop();
+    S.cfg = cfg; S.tok = null; S.ids = []; S.hist = {};
+    chip("ivl", cfg.ivl + " 秒");
+    chip("state", "运行中 · 每 " + cfg.ivl + " 秒");
+    refresh();
+    S.timer = setInterval(refresh, cfg.ivl * 1000);
+  }
+
+  function stop() {
+    if (S.timer) { clearInterval(S.timer); S.timer = null; chip("state", "已停止"); }
+  }
+
+  /* ---------- 表单 ---------- */
+  function readForm() {
+    var ids = $("ids").value.split(/[,，\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    return {
+      pid: $("pid").value.trim(),
+      dev: $("dev").value.trim(),
+      key: $("key").value.trim(),
+      base: $("base").value.trim() || "https://www.onenet.hk.chinamobile.com:2616",
+      ids: ids,
+      ivl: Math.min(3600, Math.max(10, parseInt($("ivlIn").value, 10) || 30))
+    };
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var cfg = readForm();
+    if (!cfg.pid || !cfg.dev || !cfg.key) return msg("请填写 product_id、device_name 和 access_key", "err");
+    if (!/^https?:\/\//i.test(cfg.base)) return msg("API 端点必须以 http:// 或 https:// 开头", "err");
+    saveCfg(cfg);
+    $("ivlIn").value = cfg.ivl;
+    msg("已保存配置，开始轮询…", "ok");
+    start(cfg);
+  });
+
+  $("stop").addEventListener("click", function () { stop(); msg("已停止轮询（配置仍保存在本机）"); });
+
+  $("seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-h]");
+    if (!b) return;
+    S.range = parseInt(b.getAttribute("data-h"), 10) || 1;
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    if (S.cfg) refresh();
+  });
+
+  (function restore() {
+    var c = loadCfg();
+    if (!c) { msg("填写参数后点「保存并开始」，配置会记住并自动轮询。"); return; }
+    $("pid").value = c.pid || ""; $("dev").value = c.dev || ""; $("key").value = c.key || "";
+    $("base").value = c.base || "https://www.onenet.hk.chinamobile.com:2616";
+    $("ids").value = (c.ids || []).join(","); $("ivlIn").value = c.ivl || 30;
+    if (c.pid && c.dev && c.key) start(c);
+  })();
+})();
+</script>
+</body>
+</html>
