@@ -409,6 +409,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
     if (!c) { msg("填写参数后点「保存并开始」，配置会记住并自动轮询。"); return; }
     $("pid").value = c.pid || ""; $("dev").value = c.dev || ""; $("key").value = c.key || "";
     $("base").value = c.base || "https://www.onenet.hk.chinamobile.com:2616";
+    $("uid").value = c.uid || ""; $("ukey").value = c.ukey || "";
     $("ids").value = (c.ids || []).join(","); $("ivlIn").value = c.ivl || 30;
     if (c.pid && c.dev && c.key) start(c);
   })();
