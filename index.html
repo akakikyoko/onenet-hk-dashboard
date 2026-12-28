@@ -218,6 +218,88 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
     });
   }
 
+  /* ---------- 最新照片（OneNET 设备文件） ---------- */
+  var PH = { busy: false, fid: null, src: null, tok: null };
+
+  async function userToken(cfg) {
+    if (!(window.crypto && crypto.subtle && crypto.subtle.sign)) throw new Error("当前环境不支持 Web Crypto，请用 https 打开本页");
+    var et = Math.floor(Date.now() / 1000) + 3600;
+    var res = "userid/" + cfg.uid;
+    var signStr = et + "\n" + "sha1" + "\n" + res + "\n" + "2018-10-31";
+    var raw = b64ToBytes(cfg.ukey);
+    var k = await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+    var sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(signStr));
+    return {
+      et: et,
+      token: "version=2018-10-31&res=" + encodeURIComponent(res) + "&et=" + et +
+        "&method=sha1&sign=" + encodeURIComponent(bytesToB64(sig))
+    };
+  }
+
+  async function photoToken(cfg) {
+    if (cfg.uid && cfg.ukey) {
+      if (!PH.tok || PH.tok.et - Date.now() / 1000 < 300) PH.tok = await userToken(cfg);
+      return PH.tok;
+    }
+    if (!S.tok || S.tok.et - Date.now() / 1000 < 300) S.tok = await newToken(cfg);
+    return S.tok;
+  }
+
+  function fmtSize(b) {
+    var n = Number(b);
+    if (!isFinite(n) || n < 0) return "—";
+    if (n < 1024) return n + " B";
+    return (n / 1024).toFixed(n < 102400 ? 1 : 0) + " KB";
+  }
+
+  function photoNote(main, meta) {
+    if ($("photoNote")) $("photoNote").textContent = main || "";
+    if ($("photoMeta")) $("photoMeta").textContent = meta || "";
+  }
+
+  function photoFail(text) {
+    var img = $("photoLatest");
+    if (img) { img.style.display = "none"; img.removeAttribute("src"); }
+    PH.fid = null; PH.src = null;
+    photoNote(text, "");
+  }
+
+  async function refreshPhoto() {
+    var cfg = S.cfg;
+    if (!cfg || PH.busy) return;
+    PH.busy = true;
+    try {
+      var tk = await photoToken(cfg);
+      var data = await call(cfg.base, "/device/file-list", { limit: 5, offset: 0 }, tk.token);
+      var list = (data && data.list) || [];
+      var pics = list.filter(function (f) { return /\.(jpe?g|png|bmp|gif|webp|tiff?)$/i.test(String(f.name || "")); });
+      pics.sort(function (a, b) { return String(b.ct || "").localeCompare(String(a.ct || "")); });
+      var f = pics[0];
+      if (!f || !f.fid) {
+        photoFail((cfg.uid && cfg.ukey) ? "OneNET 账号下还没有图片文件" : "未取到图片列表（若提示鉴权失败，请填写 user_id 与 user_access_key）");
+        return;
+      }
+      var img = $("photoLatest");
+      var src = cfg.base.replace(/\/+$/, "") + "/device/file-download?fid=" + encodeURIComponent(f.fid);
+      if (PH.src !== src) {
+        PH.fid = f.fid; PH.src = src;
+        img.style.display = "block";
+        img.src = src;
+      }
+      photoNote("由设备 USB 摄像头拍摄 · " + (f.name || "文件") + " · " + fmtSize(f.file_size),
+        "fid " + f.fid + " · 更新于 " + fmtT(Date.parse(f.ct)));
+    } catch (e) {
+      photoFail("照片获取失败：" + (e && e.message ? e.message : String(e)));
+    } finally {
+      PH.busy = false;
+    }
+  }
+
+  (function initPhoto() {
+    var img = $("photoLatest");
+    if (img) img.addEventListener("error", function () { photoFail("图片下载失败（fid " + (PH.fid || "—") + "）"); });
+  })();
+
   /* ---------- 主刷新流程 ---------- */
   async function refresh() {
     var cfg = S.cfg;
