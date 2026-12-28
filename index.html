@@ -83,9 +83,9 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
 
 <h2>最新照片</h2>
 <div class="card">
-  <img class="photo" id="photoLatest" src="photos/latest.jpg" alt="最新摄像头照片" loading="lazy"
-       onerror="this.style.display='none';document.getElementById('photoNote').textContent='暂无照片（photos/latest.jpg 尚未上传）'">
-  <div class="photo-note" id="photoNote">由设备 USB 摄像头拍摄 · 最新一张</div>
+  <img class="photo" id="photoLatest" alt="最新摄像头照片">
+  <div class="photo-note" id="photoNote">照片由网页直接向 OneNET 拉取，尚未载入</div>
+  <div class="photo-note" id="photoMeta"></div>
 </div>
 
 <h2>历史趋势<span class="seg" id="seg"><button data-h="1" class="on">近 1 小时</button><button data-h="24">近 24 小时</button><button data-h="168">近 7 天</button></span></h2>
