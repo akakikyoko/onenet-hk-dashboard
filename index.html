@@ -262,7 +262,8 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   function photoFail(text) {
     var img = $("photoLatest");
     if (img) { img.style.display = "none"; img.removeAttribute("src"); }
-    PH.fid = null; PH.src = null;
+    if (PH.url) { URL.revokeObjectURL(PH.url); PH.url = null; }
+    PH.fid = null;
     photoNote(text, "");
   }
 
