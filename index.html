@@ -67,6 +67,8 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
     <label>device_name<input id="dev" placeholder="设备名称"></label>
     <label>access_key（Base64）<input id="key" type="password" placeholder="平台上的产品 AccessKey"></label>
     <label>刷新间隔（秒）<input id="ivlIn" type="number" min="10" max="3600" value="30"></label>
+    <label>user_id（可选，仅用于取设备文件列表）<input id="uid" placeholder="账号 ID"></label>
+    <label>user_access_key（可选，账号级 AccessKey）<input id="ukey" type="password" placeholder="留空则用产品 AccessKey 尝试"></label>
   </div>
   <label>API 端点（遇到 CORS 时可改成自建代理地址）<input id="base" value="https://www.onenet.hk.chinamobile.com:2616"></label>
   <label>属性 identifier（逗号分隔，留空则用设备实际返回的全部属性）<input id="ids" value="temperature,humidity,light,soil_humi"></label>
