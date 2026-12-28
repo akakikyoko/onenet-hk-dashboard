@@ -71,6 +71,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   <div class="act">
     <button id="go" type="submit">保存并开始</button>
     <button id="stop" class="ghost" type="button">停止轮询</button>
+    <button id="now" class="ghost" type="button">立即刷新</button>
     <span id="msg"></span>
   </div>
 </form>
@@ -94,7 +95,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   var $ = function (i) { return document.getElementById(i); };
   var CFG = "onenet_hk_dash_cfg";
   var COLORS = ["#2dd4bf", "#60a5fa", "#fbbf24", "#f472b6", "#a78bfa", "#34d399"];
-  var S = { cfg: null, timer: null, tok: null, range: 1, ids: [], meta: {}, hist: {} };
+  var S = { cfg: null, timer: null, tok: null, range: 1, ids: [], meta: {}, hist: {}, metaPid: null, busy: false };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -139,7 +140,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   async function call(base, path, params, token) {
     var url = base.replace(/\/+$/, "") + path + "?" + new URLSearchParams(params).toString();
     var r;
-    try { r = await fetch(url, { method: "GET", headers: { Authorization: token } }); }
+    try { r = await fetch(url, { method: "GET", cache: "no-store", headers: { Authorization: token } }); }
     catch (e) { throw new Error("无法访问端点（多半是浏览器 CORS 限制或网络不通）：" + e.message); }
     var text = await r.text(), j = null;
     try { j = JSON.parse(text); }
@@ -211,7 +212,8 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   /* ---------- 主刷新流程 ---------- */
   async function refresh() {
     var cfg = S.cfg;
-    if (!cfg) return;
+    if (!cfg || S.busy) return;
+    S.busy = true;
     msg("正在刷新…");
     try {
       if (!S.tok || S.tok.et - Date.now() / 1000 < 300) S.tok = await newToken(cfg);
@@ -219,12 +221,16 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
 
       var latest = await call(cfg.base, "/thingmodel/query-device-property",
         { product_id: cfg.pid, device_name: cfg.dev }, tk);
-      var list = (latest && latest.list) || [];
+      var list = Array.isArray(latest) ? latest : ((latest && latest.list) || []);
 
-      var tm = null;
-      try { tm = await call(cfg.base, "/thingmodel/query-thing-model", { product_id: cfg.pid }, tk); } catch (e) {}
-      S.meta = {};
-      ((tm && tm.properties) || []).forEach(function (p) { S.meta[p.identifier] = p; });
+      if (S.metaPid !== cfg.pid) {
+        try {
+          var tm = await call(cfg.base, "/thingmodel/query-thing-model", { product_id: cfg.pid }, tk);
+          S.meta = {};
+          ((tm && tm.properties) || []).forEach(function (p) { S.meta[p.identifier] = p; });
+          S.metaPid = cfg.pid;
+        } catch (e) {}
+      }
 
       S.ids = cfg.ids.length ? cfg.ids : list.map(function (x) { return x.identifier; });
       renderCards(list);
@@ -235,7 +241,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
         return call(cfg.base, "/thingmodel/query-device-property-history", {
           product_id: cfg.pid, device_name: cfg.dev, identifier: id,
           start_time: from, end_time: now, limit: limit
-        }, tk).then(function (d) { return (d && d.list) || []; }).catch(function () { return []; });
+        }, tk).then(function (d) { return (d && d.list) || []; }).catch(function () { return S.hist[id] || []; });
       }));
       S.hist = {};
       S.ids.forEach(function (id, i) { S.hist[id] = res[i]; });
@@ -246,8 +252,9 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
       msg("已更新 " + S.ids.length + " 个属性", "ok");
     } catch (e) {
       chip("state", "刷新失败");
-      chip("upd", fmtT(Date.now()));
       msg("刷新失败：" + (e && e.message ? e.message : String(e)), "err");
+    } finally {
+      S.busy = false;
     }
   }
 
@@ -289,6 +296,8 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   });
 
   $("stop").addEventListener("click", function () { stop(); msg("已停止轮询（配置仍保存在本机）"); });
+
+  $("now").addEventListener("click", function () { if (S.cfg) refresh(); else msg("请先保存配置"); });
 
   $("seg").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-h]");
