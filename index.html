@@ -338,6 +338,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
       S.ids.forEach(function (id, i) { S.hist[id] = res[i]; });
       renderCharts();
 
+      refreshPhoto();
       chip("upd", fmtT(Date.now()));
       chip("state", "运行中 · 每 " + cfg.ivl + " 秒");
       msg("已更新 " + S.ids.length + " 个属性", "ok");
