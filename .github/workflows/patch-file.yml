@@ -1,0 +1,48 @@
+name: patch-file
+on:
+  workflow_dispatch:
+    inputs:
+      file_path:
+        required: true
+      find_text:
+        required: true
+      replace_text:
+        required: true
+      commit_message:
+        required: false
+        default: patch via workflow
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply replacement
+        env:
+          FILE_PATH: ${{ inputs.file_path }}
+          FIND_TEXT: ${{ inputs.find_text }}
+          REPLACE_TEXT: ${{ inputs.replace_text }}
+        run: |
+          python3 - <<'PY'
+          import os
+          p = os.environ["FILE_PATH"]
+          f = os.environ["FIND_TEXT"]
+          r = os.environ["REPLACE_TEXT"]
+          s = open(p, encoding="utf-8").read()
+          c = s.count(f)
+          if c != 1:
+              raise SystemExit("anchor count=%d for %s" % (c, p))
+          open(p, "w", encoding="utf-8").write(s.replace(f, r, 1))
+          print("patched", p)
+          PY
+      - name: Commit and push
+        env:
+          MSG: ${{ inputs.commit_message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then echo "no changes"; exit 0; fi
+          git add -A
+          git commit -m "$MSG"
+          git push
