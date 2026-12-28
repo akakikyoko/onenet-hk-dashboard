@@ -221,7 +221,7 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
   }
 
   /* ---------- 最新照片（OneNET 设备文件） ---------- */
-  var PH = { busy: false, fid: null, src: null, tok: null };
+  var PH = { busy: false, fid: null, url: null, tok: null };
 
   async function userToken(cfg) {
     if (!(window.crypto && crypto.subtle && crypto.subtle.sign)) throw new Error("当前环境不支持 Web Crypto，请用 https 打开本页");
