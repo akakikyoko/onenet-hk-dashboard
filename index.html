@@ -311,7 +311,8 @@ code{background:rgba(148,163,184,.12);padding:1px 5px;border-radius:5px;font-siz
       photoNote("由设备 USB 摄像头拍摄 · " + (f.name || "文件") + " · " + fmtSize(f.file_size),
         "fid " + f.fid + " · 更新于 " + fmtT(Date.parse(f.ct)));
     } catch (e) {
-      photoFail("照片获取失败：" + (e && e.message ? e.message : String(e)));
+      var hint = (cfg.uid && cfg.ukey) ? "" : "（未填写 user_id / user_access_key，OneNET 文件接口可能拒绝访问）";
+      photoFail("照片获取失败：" + (e && e.message ? e.message : String(e)) + hint);
     } finally {
       PH.busy = false;
     }
