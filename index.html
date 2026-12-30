@@ -263,6 +263,7 @@ h1{font-size:.8rem}
     var sx = function (x) { return PL + (x - x0) / (x1 - x0) * (W - PL - PR); };
     var sy = function (y) { return H - PB - (y - y0) / (y1 - y0) * (H - PT - PB); };
     var pts = points.map(function (p) { return sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(" ");
+    CHART_GEOM[key] = { W: W, H: H, pts: points.map(function (p) { return { t: p[0], v: p[1], x: sx(p[0]), y: sy(p[1]) }; }) };
     var area = sx(x0).toFixed(1) + "," + (H - PB) + " " + pts + " " + sx(x1).toFixed(1) + "," + (H - PB);
     var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img">';
     s += '<g stroke="#22304a" stroke-width="1"><line x1="' + PL + '" y1="' + PT + '" x2="' + PL + '" y2="' + (H - PB) + '"/><line x1="' + PL + '" y1="' + (H - PB) + '" x2="' + (W - PR) + '" y2="' + (H - PB) + '"/></g>';
