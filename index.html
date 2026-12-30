@@ -281,9 +281,10 @@ h1{font-size:.8rem}
       card.className = "card";
       card.innerHTML = '<div class="ch"><span><span class="dot" style="background:' + color + '"></span>' +
         esc(m.name || id) + (sp.unit ? "（" + esc(sp.unit) + "）" : "") + "</span><span>" + pts.length + " 点</span></div>" +
-        drawLine(pts, color);
+        drawLine(pts, color, id);
       host.appendChild(card);
     });
+    wireCharts();
   }
 
   /* ---------- 最新照片（OneNET 设备文件） ---------- */
