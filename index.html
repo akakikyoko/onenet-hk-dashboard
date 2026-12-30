@@ -347,6 +347,91 @@ h1{font-size:.8rem}
     return blob;
   }
 
+  /* ---------- 最近 20 张照片网格 ---------- */
+  var GRID = { key: null, urls: {} };
+
+  function gridNote(t) { var n = $("gridNote"); if (n) n.textContent = t || ""; }
+
+  function openLightbox(url, cap) {
+    var lb = $("lightbox");
+    if (!lb) return;
+    $("lbImg").src = url;
+    $("lbCap").textContent = cap || "";
+    lb.classList.add("open");
+    lb.setAttribute("aria-hidden", "false");
+  }
+
+  function closeLightbox() {
+    var lb = $("lightbox");
+    if (!lb || !lb.classList.contains("open")) return;
+    lb.classList.remove("open");
+    lb.setAttribute("aria-hidden", "true");
+    $("lbImg").removeAttribute("src");
+  }
+
+  async function renderPhotoGrid(cfg, pics, tk) {
+    var host = $("photoGrid");
+    if (!host) return;
+    var key = pics.map(function (f) { return f.fid; }).join(",");
+    if (key === GRID.key) return;
+    GRID.key = key;
+    var keep = {};
+    pics.forEach(function (f) { keep[f.fid] = 1; });
+    Object.keys(GRID.urls).forEach(function (k) {
+      if (!keep[k]) { URL.revokeObjectURL(GRID.urls[k]); delete GRID.urls[k]; }
+    });
+    host.innerHTML = "";
+    if (!pics.length) {
+      host.innerHTML = '<div class="empty" style="grid-column:1/-1">OneNET 设备文件里还没有图片</div>';
+      gridNote("");
+      return;
+    }
+    gridNote("共 " + pics.length + " 张 · 最新的在最前 · 点击看原图");
+    pics.forEach(function (f, i) {
+      var cell = document.createElement("div");
+      cell.className = "pitem" + (i === 0 ? " new" : "");
+      cell.title = (f.name || "文件") + " · " + fmtT(f.ct) + " · " + fmtSize(f.file_size);
+      var img = document.createElement("img");
+      img.alt = f.name || "照片";
+      img.loading = "lazy";
+      var cap = document.createElement("span");
+      cap.className = "cap";
+      cap.textContent = (f.name || "照片").replace(/^\d{8}_(\d{6})/, "$1");
+      cell.appendChild(img);
+      cell.appendChild(cap);
+      host.appendChild(cell);
+      cell.addEventListener("click", function () {
+        if (cell.className.indexOf("bad") >= 0 || !img.src) return;
+        openLightbox(img.src, cell.title);
+      });
+      var cached = GRID.urls[f.fid];
+      if (cached) { img.src = cached; return; }
+      photoBlob(cfg, f.fid, tk).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        GRID.urls[f.fid] = url;
+        img.src = url;
+      }).catch(function (e) {
+        cell.className = "pitem bad";
+        cell.textContent = "加载失败";
+        cell.title = "fid " + f.fid + "：" + (e && e.message ? e.message : String(e));
+      });
+    });
+  }
+
+  (function initGrid() {
+    var b = $("gridRefresh");
+    if (b) b.addEventListener("click", function () {
+      if (!S.cfg) return msg("请先保存配置");
+      GRID.key = null;
+      refreshPhoto();
+    });
+    var lb = $("lightbox");
+    if (lb) lb.addEventListener("click", function (e) {
+      if (e.target && (e.target === lb || e.target.id === "lbClose" || e.target.id === "lbCap")) closeLightbox();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLightbox(); });
+  })();
+
   async function refreshPhoto() {
     var cfg = S.cfg;
     if (!cfg || PH.busy) return;
