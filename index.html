@@ -353,7 +353,7 @@ h1{font-size:.8rem}
     PH.busy = true;
     try {
       var tk = await photoToken(cfg);
-      var data = await call(cfg.base, "/device/file-list", { limit: 5, offset: 0 }, tk.token);
+      var data = await call(cfg.base, "/device/file-list", { limit: 20, offset: 0 }, tk.token);
       var list = (data && data.list) || [];
       var pics = list.filter(function (f) { return /\.(jpe?g|png|bmp|gif|webp|tiff?)$/i.test(String(f.name || "")); });
       pics.sort(function (a, b) { return String(b.ct || "").localeCompare(String(a.ct || "")); });
