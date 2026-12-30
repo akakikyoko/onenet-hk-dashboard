@@ -111,6 +111,27 @@ svg.csvg{width:100%;height:auto;aspect-ratio:320/170}
 @media (min-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:700px) and (max-width:1099px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:699px){.grid{grid-template-columns:minmax(0,1fr)}.paneProps{max-height:40dvh}}
+/* ---------- fill viewport：卡片自动铺满整屏（fr 拉伸 + 图表贴合卡片） ---------- */
+html,body{max-width:100vw;overflow-x:hidden}
+.main{align-content:stretch}
+#cards{flex:1 1 auto;grid-auto-rows:minmax(0,1fr);align-content:stretch;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.card{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0}
+.pname{white-space:normal;overflow-wrap:anywhere}
+.pval{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:clamp(.95rem,1.5vw + .35rem,1.7rem)}
+.pfoot{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+#charts{flex:1 1 auto;grid-auto-rows:minmax(0,1fr);align-content:stretch;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+#charts .card{justify-content:flex-start;padding-bottom:4px}
+#charts svg.csvg{flex:1 1 auto;width:100%;height:100%;min-height:70px}
+svg.csvg path,svg.csvg line,svg.csvg polyline{vector-effect:non-scaling-stroke}
+.pgrid{align-content:stretch}
+@media (max-width:699px){
+ body{overflow-y:auto}
+ .main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-auto-rows:auto;height:auto}
+ .paneProps{max-height:none}
+ #cards{grid-auto-rows:auto}
+ #charts{grid-auto-rows:auto;grid-template-columns:minmax(0,1fr)}
+ .card{height:auto}
+}
 </style>
 </head>
 <body>
