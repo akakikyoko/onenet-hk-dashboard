@@ -533,8 +533,8 @@ svg.csvg path,svg.csvg line,svg.csvg polyline{vector-effect:non-scaling-stroke}
     if (host) host.addEventListener("scroll", hideTip, true);
     window.addEventListener("resize", hideTip);
     (function () {
-      var rt = null;
-      function relayout() {
+      var rt = null, lw = 0, lh = 0;
+      function relayout2() {
         hideTip();
         if (rt) clearTimeout(rt);
         rt = setTimeout(function () {
