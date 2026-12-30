@@ -243,9 +243,10 @@ h1{font-size:.8rem}
     });
   }
 
-  function drawLine(points, color) {
+  var CHART_GEOM = {};
+  function drawLine(points, color, key) {
     var W = 320, H = 170, PL = 40, PR = 10, PT = 12, PB = 22;
-    if (!points.length) return '<div class="empty">该时间区间没有上报数据</div>';
+    if (!points.length) { CHART_GEOM[key] = null; return '<div class="empty">该时间区间没有上报数据</div>'; }
     var xs = points.map(function (p) { return p[0]; }), ys = points.map(function (p) { return p[1]; });
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
     var y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
