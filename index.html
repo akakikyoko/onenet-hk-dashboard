@@ -511,6 +511,20 @@ svg.csvg{width:100%;height:auto;aspect-ratio:320/170}
     var host = $("charts");
     if (host) host.addEventListener("scroll", hideTip, true);
     window.addEventListener("resize", hideTip);
+    (function () {
+      var rt = null;
+      function relayout() {
+        hideTip();
+        if (rt) clearTimeout(rt);
+        rt = setTimeout(function () {
+          rt = null;
+          var c = $("charts");
+          if (c && c.querySelector("svg.csvg")) renderCharts();
+        }, 220);
+      }
+      window.addEventListener("resize", relayout);
+      window.addEventListener("orientationchange", relayout);
+    })();
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("svg.csvg")) return;
       hideTip();
