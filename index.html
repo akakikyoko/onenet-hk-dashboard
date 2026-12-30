@@ -161,6 +161,7 @@ h1{font-size:.8rem}
     配置仅保存在本机 localStorage，不会上传，也不会写入仓库。<br>
     Token：<code>res=products/{product_id}</code> + access_key（Base64 解码）做 HMAC-SHA256 签名；文件接口在填了 user_id / user_access_key 时改用 <code>res=userid/{uid}</code> + HMAC-SHA1，过期前自动重算。<br>
     端点：<code>/thingmodel/query-device-property</code>、<code>/query-device-property-history</code>、<code>/query-thing-model</code>、<code>/device/file-list</code>、<code>/device/file-download</code>。<br>
+    照片区数据来源：<code>/device/file-list</code>（limit=20，按创建时间倒序，只取图片类文件）→ 每张再用 <code>/device/file-download?fid=…</code> 取回原始图片字节，前端用 blob URL 显示为缩略图/原图；文件列表未变化时不重复下载。<br>
     提示无法访问端点时多为 CORS，把「API 端点」换成自建反向代理即可。
   </div>
 </aside>
