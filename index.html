@@ -442,6 +442,7 @@ h1{font-size:.8rem}
       var list = (data && data.list) || [];
       var pics = list.filter(function (f) { return /\.(jpe?g|png|bmp|gif|webp|tiff?)$/i.test(String(f.name || "")); });
       pics.sort(function (a, b) { return String(b.ct || "").localeCompare(String(a.ct || "")); });
+      renderPhotoGrid(cfg, pics, tk).catch(function () {});
       var f = pics[0];
       if (!f || !f.fid) {
         photoFail((cfg.uid && cfg.ukey) ? "OneNET 账号下还没有图片文件" : "未取到图片列表（若提示鉴权失败，请填写 user_id 与 user_access_key）");
