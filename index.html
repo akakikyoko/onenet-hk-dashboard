@@ -265,7 +265,7 @@ h1{font-size:.8rem}
     var pts = points.map(function (p) { return sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(" ");
     CHART_GEOM[key] = { W: W, H: H, pts: points.map(function (p) { return { t: p[0], v: p[1], x: sx(p[0]), y: sy(p[1]) }; }) };
     var area = sx(x0).toFixed(1) + "," + (H - PB) + " " + pts + " " + sx(x1).toFixed(1) + "," + (H - PB);
-    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img">';
+    var s = '<svg class="csvg" data-ptkey="' + esc(key || "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" tabindex="0">';
     s += '<g stroke="#22304a" stroke-width="1"><line x1="' + PL + '" y1="' + PT + '" x2="' + PL + '" y2="' + (H - PB) + '"/><line x1="' + PL + '" y1="' + (H - PB) + '" x2="' + (W - PR) + '" y2="' + (H - PB) + '"/></g>';
     s += '<polygon points="' + area + '" fill="' + color + '" opacity="0.13"/>';
     s += '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
