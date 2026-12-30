@@ -534,17 +534,26 @@ svg.csvg path,svg.csvg line,svg.csvg polyline{vector-effect:non-scaling-stroke}
     window.addEventListener("resize", hideTip);
     (function () {
       var rt = null, lw = 0, lh = 0;
-      function relayout2() {
+      function relayout() {
         hideTip();
+        var c = $("charts");
+        if (!c) return;
+        var w = c.clientWidth, h = c.clientHeight;
+        if (w === lw && h === lh) return;
+        lw = w; lh = h;
         if (rt) clearTimeout(rt);
         rt = setTimeout(function () {
           rt = null;
-          var c = $("charts");
-          if (c && c.querySelector("svg.csvg")) renderCharts();
+          var cc = $("charts");
+          if (cc && cc.querySelector("svg.csvg")) renderCharts();
         }, 220);
       }
       window.addEventListener("resize", relayout);
       window.addEventListener("orientationchange", relayout);
+      if (window.ResizeObserver) {
+        var ro = new ResizeObserver(relayout), cg = $("charts");
+        if (cg) ro.observe(cg);
+      }
     })();
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("svg.csvg")) return;
